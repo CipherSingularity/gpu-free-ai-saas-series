@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPU-Free AI SaaS — Blog Series</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #00e5a0;
+    --accent2: #6c63ff;
+    --accent3: #ff6b6b;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --card: #13131c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    padding: 4rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .series-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .series-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.2rem;
+  }
+
+  h1 span.highlight {
+    color: var(--accent);
+    position: relative;
+  }
+
+  .subtitle {
+    font-size: 1.05rem;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 560px;
+    line-height: 1.7;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 2rem;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .meta-item strong { color: var(--text); }
+
+  /* SERIES MAP */
+  .series-map {
+    padding: 3.5rem 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2rem;
+  }
+
+  .articles-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .article-card {
+    background: var(--card);
+    padding: 1.8rem 2rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1.5rem;
+    align-items: start;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .article-card::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.2s;
+  }
+
+  .article-card:hover { background: #16161f; }
+  .article-card:hover::after { background: var(--accent); }
+  .article-card.active { background: #14141e; }
+  .article-card.active::after { background: var(--accent); }
+
+  .article-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding-top: 0.2rem;
+    min-width: 28px;
+  }
+
+  .article-card.active .article-num { color: var(--accent); }
+
+  .article-info { min-width: 0; }
+
+  .article-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+    line-height: 1.3;
+  }
+
+  .article-desc {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .article-tags {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.8rem;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.64rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    border: 1px solid;
+  }
+
+  .tag.green { color: var(--accent); border-color: rgba(0,229,160,0.25); background: rgba(0,229,160,0.05); }
+  .tag.purple { color: var(--accent2); border-color: rgba(108,99,255,0.25); background: rgba(108,99,255,0.05); }
+  .tag.red { color: var(--accent3); border-color: rgba(255,107,107,0.25); background: rgba(255,107,107,0.05); }
+
+  .article-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 20px;
+    white-space: nowrap;
+    align-self: start;
+    margin-top: 0.1rem;
+  }
+
+  .status-ready { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .status-draft { background: rgba(108,99,255,0.1); color: var(--accent2); border: 1px solid rgba(108,99,255,0.2); }
+  .status-soon { background: rgba(107,107,128,0.1); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ARTICLE VIEWER */
+  .article-viewer {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 4rem;
+    overflow: hidden;
+    display: none;
+  }
+
+  .article-viewer.visible { display: block; animation: fadeUp 0.3s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .viewer-header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(0,229,160,0.03), transparent);
+  }
+
+  .viewer-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 0.8rem;
+  }
+
+  .viewer-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 0.8rem;
+  }
+
+  .viewer-meta {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .viewer-body {
+    padding: 2.5rem;
+    max-width: 720px;
+  }
+
+  .viewer-body h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 2.2rem 0 0.9rem;
+    color: var(--text);
+  }
+
+  .viewer-body h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.8rem 0 0.6rem;
+    color: var(--accent);
+  }
+
+  .viewer-body p {
+    font-size: 0.97rem;
+    line-height: 1.85;
+    color: #c8c8d8;
+    margin-bottom: 1.1rem;
+  }
+
+  .viewer-body ul, .viewer-body ol {
+    padding-left: 1.4rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .viewer-body li {
+    font-size: 0.95rem;
+    line-height: 1.75;
+    color: #c8c8d8;
+    margin-bottom: 0.4rem;
+  }
+
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: rgba(0,229,160,0.04);
+    padding: 1.1rem 1.4rem;
+    border-radius: 0 8px 8px 0;
+    margin: 1.5rem 0;
+  }
+
+  .callout p { margin: 0; color: var(--text); font-size: 0.93rem; }
+  .callout .callout-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .code-block {
+    background: #0c0c14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem 1.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: #a8d8c0;
+    margin: 1.2rem 0;
+    overflow-x: auto;
+  }
+
+  .code-block .comment { color: var(--muted); }
+  .code-block .keyword { color: var(--accent2); }
+  .code-block .string { color: var(--accent3); }
+
+  .arch-diagram {
+    background: #0c0c14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    margin: 1.5rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .arch-box {
+    border: 1px solid;
+    padding: 0.7rem 1.5rem;
+    border-radius: 6px;
+    text-align: center;
+    min-width: 180px;
+  }
+  .arch-box.user { border-color: rgba(0,229,160,0.4); color: var(--accent); background: rgba(0,229,160,0.05); }
+  .arch-box.api { border-color: rgba(108,99,255,0.4); color: var(--accent2); background: rgba(108,99,255,0.05); }
+  .arch-box.worker { border-color: rgba(255,107,107,0.4); color: var(--accent3); background: rgba(255,107,107,0.05); }
+  .arch-box.llm { border-color: rgba(255,200,0,0.4); color: #ffc800; background: rgba(255,200,0,0.05); }
+
+  .arch-arrow {
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin: 0.3rem 0;
+    line-height: 1;
+  }
+
+  .arch-row { display: flex; gap: 1rem; align-items: center; }
+
+  .coming-soon {
+    padding: 3rem 2.5rem;
+    text-align: center;
+  }
+
+  .coming-soon .cs-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    opacity: 0.4;
+  }
+
+  .coming-soon p {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* KEY CONCEPTS BAR */
+  .concepts-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 3.5rem;
+  }
+
+  .concept-item {
+    background: var(--card);
+    padding: 1.4rem 1.5rem;
+  }
+
+  .concept-icon { font-size: 1.4rem; margin-bottom: 0.6rem; }
+
+  .concept-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+
+  .concept-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  @media (max-width: 640px) {
+    .article-card { grid-template-columns: auto 1fr; }
+    .article-status { display: none; }
+    .viewer-body { padding: 1.5rem; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="series-label">5-Part Engineering Series</div>
+    <h1>How to Design a<br><span class="highlight">GPU-Free AI SaaS</span></h1>
+    <p class="subtitle">A practical guide for technical founders and engineers building production AI products without owning a single GPU.</p>
+    <div class="meta-row">
+      <div class="meta-item">Audience: <strong>Technical Founders / Engineers</strong></div>
+      <div class="meta-item">Depth: <strong>Moderate — Practical</strong></div>
+      <div class="meta-item">Articles: <strong>5</strong></div>
+    </div>
+  </header>
+
+  <!-- KEY CONCEPTS -->
+  <div style="padding: 3rem 0 0;">
+    <div class="section-title">Core Concepts Covered</div>
+    <div class="concepts-bar">
+      <div class="concept-item">
+        <div class="concept-icon">🧠</div>
+        <div class="concept-label">API-First AI</div>
+        <div class="concept-desc">Leverage hosted LLM APIs instead of running your own models</div>
+      </div>
+      <div class="concept-item">
+        <div class="concept-icon">⚡</div>
+        <div class="concept-label">Inference Routing</div>
+        <div class="concept-desc">Route requests intelligently to control latency and cost</div>
+      </div>
+      <div class="concept-item">
+        <div class="concept-icon">💰</div>
+        <div class="concept-label">Cost Architecture</div>
+        <div class="concept-desc">Token budgets, caching, and tiered model selection</div>
+      </div>
+      <div class="concept-item">
+        <div class="concept-icon">📦</div>
+        <div class="concept-label">Serverless Stack</div>
+        <div class="concept-desc">CPU-based infra that scales to zero between requests</div>
+      </div>
+      <div class="concept-item">
+        <div class="concept-icon">🔒</div>
+        <div class="concept-label">Production Safety</div>
+        <div class="concept-desc">Rate limiting, fallbacks, and vendor lock-in avoidance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERIES MAP -->
+  <div class="series-map">
+    <div class="section-title">Series Roadmap — Click an article to read it</div>
+    <div class="articles-grid">
+
+      <div class="article-card active" onclick="showArticle(1, this)">
+        <div class="article-num">01</div>
+        <div class="article-info">
+          <div class="article-title">Why You Don't Need a GPU (And Probably Shouldn't Have One)</div>
+          <div class="article-desc">The case for API-first AI architecture — economics, scalability, and speed to market for early-stage SaaS.</div>
+          <div class="article-tags">
+            <span class="tag green">Architecture</span>
+            <span class="tag purple">Strategy</span>
+          </div>
+        </div>
+        <div class="article-status status-ready">Ready</div>
+      </div>
+
+      <div class="article-card" onclick="showArticle(2, this)">
+        <div class="article-num">02</div>
+        <div class="article-info">
+          <div class="article-title">Picking Your LLM API Stack: OpenAI, Anthropic, Groq & Beyond</div>
+          <div class="article-desc">A decision framework for choosing hosted AI providers — comparing cost, latency, rate limits, and capability trade-offs.</div>
+          <div class="article-tags">
+            <span class="tag green">Infrastructure</span>
+            <span class="tag red">Cost</span>
+          </div>
+        </div>
+        <div class="article-status status-draft">Draft</div>
+      </div>
+
+      <div class="article-card" onclick="showArticle(3, this)">
+        <div class="article-num">03</div>
+        <div class="article-info">
+          <div class="article-title">Building a Serverless AI Backend That Scales to Zero</div>
+          <div class="article-desc">Designing a CPU-only backend with async workers, queue-based inference pipelines, and cold-start optimization strategies.</div>
+          <div class="article-tags">
+            <span class="tag green">Backend</span>
+            <span class="tag purple">Serverless</span>
+          </div>
+        </div>
+        <div class="article-status status-draft">Draft</div>
+      </div>
+
+      <div class="article-card" onclick="showArticle(4, this)">
+        <div class="article-num">04</div>
+        <div class="article-info">
+          <div class="article-title">Cost Engineering: Token Budgets, Caching & Smart Model Routing</div>
+          <div class="article-desc">Practical techniques to reduce your per-request AI cost by 60–80%: prompt caching, tiered model selection, and semantic deduplication.</div>
+          <div class="article-tags">
+            <span class="tag red">Cost</span>
+            <span class="tag green">Optimization</span>
+          </div>
+        </div>
+        <div class="article-status status-soon">Coming Soon</div>
+      </div>
+
+      <div class="article-card" onclick="showArticle(5, this)">
+        <div class="article-num">05</div>
+        <div class="article-info">
+          <div class="article-title">Production-Ready: Rate Limiting, Fallbacks & Avoiding Vendor Lock-In</div>
+          <div class="article-desc">How to build resilient AI SaaS with graceful degradation, multi-provider failover, and an abstraction layer that keeps you portable.</div>
+          <div class="article-tags">
+            <span class="tag green">Resilience</span>
+            <span class="tag purple">Production</span>
+          </div>
+        </div>
+        <div class="article-status status-soon">Coming Soon</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ARTICLE VIEWER -->
+  <div class="article-viewer visible" id="viewer">
+    <div id="viewer-content"></div>
+  </div>
+
+</div>
+
+<div class="container">
+  <footer>
+    <span>GPU-Free AI SaaS — 5-Part Series</span>
+    <span>Technical Founders & Engineers</span>
+  </footer>
+</div>
+
+<script>
+const articles = {
+  1: {
+    num: "ARTICLE 01 / 05",
+    title: "Why You Don't Need a GPU (And Probably Shouldn't Have One)",
+    meta: "~8 min read · Architecture · Strategy",
+    body: `
+      <p>If you're building an AI SaaS in 2025, the most expensive mistake you can make isn't choosing the wrong model — it's choosing the wrong infrastructure philosophy. Too many technical founders default to "we need GPUs" as if it were table stakes. It isn't. And for most SaaS products, it's actively the wrong call.</p>
+
+      <h2>The GPU Myth in Early-Stage AI SaaS</h2>
+      <p>GPUs made sense when the only way to run a serious language model was to host it yourself. That era is largely over. Today, every frontier model worth using — GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 Pro, Llama 3 via Groq — is available via API at a marginal per-token cost. The hosting, scaling, and hardware management is someone else's problem. Your problem is building a product.</p>
+
+      <div class="callout">
+        <div class="callout-label">KEY INSIGHT</div>
+        <p>GPU ownership is a capital expenditure disguised as an infrastructure decision. For most early-stage SaaS teams, it consumes cash, engineering attention, and operational complexity that should go toward product and customers.</p>
+      </div>
+
+      <h2>The Real Economics</h2>
+      <p>Let's make this concrete. A single A100 80GB GPU costs roughly $2–3/hour on-demand in the cloud, or ~$10,000–15,000+ to purchase outright. It can serve a small number of concurrent inference requests for a mid-size model. Compare this to the pay-per-token model of hosted APIs:</p>
+
+      <ul>
+        <li><strong>Claude 3 Haiku:</strong> ~$0.25/million input tokens — absurdly cheap for classification, routing, summarization tasks</li>
+        <li><strong>GPT-4o mini:</strong> ~$0.15/million input tokens — strong general capability at near-zero marginal cost</li>
+        <li><strong>Groq (Llama 3 70B):</strong> Sub-100ms latency, generous free tier, built for throughput</li>
+      </ul>
+
+      <p>At typical SaaS usage patterns (a few hundred to low thousands of daily active users in early stages), you will almost certainly spend less on API costs than you would on a single GPU instance — and you get better reliability, global distribution, and zero ops overhead.</p>
+
+      <h2>What GPU-Free Actually Means for Architecture</h2>
+      <p>Going GPU-free doesn't mean "no AI infrastructure" — it means shifting your infrastructure concerns from compute to orchestration. Your backend is now about:</p>
+
+      <ul>
+        <li>Efficiently constructing and routing prompts to the right model</li>
+        <li>Managing token budgets and controlling per-request cost</li>
+        <li>Caching aggressively to avoid redundant API calls</li>
+        <li>Handling API rate limits and building fallback logic</li>
+        <li>Keeping your data pipeline fast so the AI layer isn't your bottleneck</li>
+      </ul>
+
+      <p>This is fundamentally CPU and I/O work — which means a serverless stack on cheap compute is perfectly adequate. Your entire backend can run on Lambda, Cloud Run, or Fly.io with no GPU in sight.</p>
+
+      <h2>The Architecture at a Glance</h2>
+      <div class="arch-diagram">
+        <div class="arch-box user">User / Client</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box api">API Layer (CPU / Serverless)<br><span style="font-size:0.65rem;opacity:0.7">Auth · Rate Limit · Queue</span></div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box worker">Async Worker<br><span style="font-size:0.65rem;opacity:0.7">Prompt Build · Cache Check · Routing</span></div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box llm">Hosted LLM API<br><span style="font-size:0.65rem;opacity:0.7">OpenAI · Anthropic · Groq · etc.</span></div>
+      </div>
+
+      <h2>When Does GPU Ownership Make Sense?</h2>
+      <p>To be fair, there are legitimate cases. If you have strict data privacy requirements that prohibit sending data to third-party APIs, you may need to self-host. If you're running a fine-tuned proprietary model that isn't available via any hosted API, you'll need compute. If you're doing heavy image/video generation at scale where per-token pricing doesn't apply, the math changes. But for text-based AI SaaS? These edge cases rarely apply at the stage where you're making the infrastructure decision.</p>
+
+      <div class="callout">
+        <div class="callout-label">RULE OF THUMB</div>
+        <p>Wait until your AI API costs exceed $5,000/month before seriously evaluating self-hosted inference. Until then, every dollar spent on GPU infrastructure is a dollar not spent on customers.</p>
+      </div>
+
+      <h2>What You Should Focus On Instead</h2>
+      <p>The engineering leverage in GPU-free AI SaaS comes from prompt engineering, caching architecture, and smart model selection — not from hardware. A well-cached, well-routed API call to a cheap model will outperform a poorly designed call to an expensive one, both in cost and often in quality. That's where your engineering time should go.</p>
+
+      <p>In the next article, we'll cover how to pick the right combination of LLM APIs for your use case — balancing latency, cost, capability, and rate limit constraints across OpenAI, Anthropic, Groq, and others.</p>
+
+      <h3>Up Next → Article 02: Picking Your LLM API Stack</h3>
+    `
+  },
+  2: {
+    num: "ARTICLE 02 / 05",
+    title: "Picking Your LLM API Stack: OpenAI, Anthropic, Groq & Beyond",
+    meta: "~10 min read · Infrastructure · Cost",
+    body: `
+      <p>Choosing your LLM API providers is one of the highest-leverage decisions you'll make early in your AI SaaS build. Get it right and you get great capability at low cost with room to grow. Get it wrong and you'll be locked into a provider that's either too expensive, too slow, or too unreliable for your use case.</p>
+
+      <h2>The Multi-Provider Mindset</h2>
+      <p>The first thing to internalize: you should almost never rely on a single LLM provider. Not because any individual provider is bad, but because each one has different strengths, rate limits, pricing tiers, and failure modes. A robust GPU-free AI SaaS uses multiple providers strategically — routing different task types to the model best suited for them.</p>
+
+      <div class="callout">
+        <div class="callout-label">ARCHITECTURE PRINCIPLE</div>
+        <p>Design your AI layer with a provider abstraction from day one. If swapping out your LLM provider requires more than changing a config value, your architecture is too tightly coupled.</p>
+      </div>
+
+      <h2>Provider Decision Framework</h2>
+      <p>Evaluate each provider across four dimensions: <strong>capability</strong> (does it do the task well?), <strong>cost</strong> (what's the per-token price?), <strong>latency</strong> (is it fast enough for your UX?), and <strong>rate limits</strong> (will it hold up under load?). Different task types weight these dimensions differently.</p>
+
+      <h3>For Complex Reasoning Tasks</h3>
+      <p>Claude 3.5 Sonnet or GPT-4o are the workhorses here. Both offer strong reasoning, long context windows (200K tokens for Claude), and reliable API uptime. Claude tends to excel at long-document analysis and instruction-following; GPT-4o has a slight edge in code generation benchmarks. At roughly $3–15/million tokens for output, these are your "premium tier" calls — use them only when the task actually warrants it.</p>
+
+      <h3>For High-Volume, Low-Complexity Tasks</h3>
+      <p>This is where Claude Haiku and GPT-4o mini shine. Classification, short summarization, entity extraction, intent detection — these tasks don't need a frontier model. Running them through a cheaper model at $0.10–0.25/million input tokens can cut your AI costs by 80%+ with negligible quality loss. This is the single highest-ROI optimization most early AI SaaS teams can make.</p>
+
+      <h3>For Latency-Critical Features</h3>
+      <p>If you're building real-time features — streaming chat, live autocomplete, voice interfaces — Groq is worth serious attention. Their LPU (Language Processing Unit) hardware serves Llama 3 70B and Mixtral at sub-100ms first-token latency, which is 3–5x faster than typical GPU-backed APIs. The free tier is generous for prototyping and the paid tier scales well.</p>
+
+      <h2>Sample Routing Architecture</h2>
+      <div class="code-block"><span class="comment"># Simplified model routing logic</span>
+<span class="keyword">def</span> route_to_model(task_type, user_tier, estimated_tokens):
+    <span class="keyword">if</span> task_type <span class="keyword">in</span> [<span class="string">"classify"</span>, <span class="string">"extract"</span>, <span class="string">"short_summary"</span>]:
+        <span class="keyword">return</span> <span class="string">"claude-haiku-3"</span>  <span class="comment"># ~$0.25/M tokens</span>
+
+    <span class="keyword">if</span> task_type == <span class="string">"realtime_chat"</span>:
+        <span class="keyword">return</span> <span class="string">"groq/llama-3-70b"</span>  <span class="comment"># &lt;100ms latency</span>
+
+    <span class="keyword">if</span> user_tier == <span class="string">"free"</span>:
+        <span class="keyword">return</span> <span class="string">"gpt-4o-mini"</span>       <span class="comment"># cost cap for free users</span>
+
+    <span class="keyword">return</span> <span class="string">"claude-sonnet-3-5"</span>    <span class="comment"># default premium path</span></div>
+
+      <h2>Rate Limits: The Hidden Constraint</h2>
+      <p>Every provider has rate limits — requests per minute, tokens per minute, and sometimes tokens per day. In early stages these rarely bite you, but they become a real engineering problem as you grow. Design your queue system to gracefully handle 429 responses from day one: exponential backoff with jitter, automatic provider fallback, and user-facing "processing" states that don't feel like failures.</p>
+
+      <p>In Article 03, we'll get into the backend architecture that makes all of this work — the async worker pattern, queue design, and how to keep your serverless AI backend fast without GPUs.</p>
+
+      <h3>Up Next → Article 03: Building a Serverless AI Backend That Scales to Zero</h3>
+    `
+  },
+  3: {
+    num: "ARTICLE 03 / 05",
+    title: "Building a Serverless AI Backend That Scales to Zero",
+    meta: "~11 min read · Backend · Serverless",
+    body: `
+      <p>The beauty of GPU-free AI SaaS is that your inference layer is just HTTP calls to an external API. That means your backend can be entirely serverless — no always-on servers, no idle GPU costs, no capacity planning headaches. But building a serverless AI backend that's actually fast, reliable, and cost-efficient requires careful design.</p>
+
+      <h2>The Core Pattern: Async Queue + Workers</h2>
+      <p>For any AI operation that takes more than a second or two, synchronous request/response is the wrong model. Users don't want to sit on an open HTTP connection for 10–30 seconds. Instead, accept the job immediately, queue it, process it asynchronously, and stream or push the result back when it's ready.</p>
+
+      <div class="callout">
+        <div class="callout-label">PATTERN</div>
+        <p>POST /generate → returns job_id immediately → Worker picks up job → LLM API call → result stored → client polls or receives webhook. This decouples your user-facing API from your AI processing latency.</p>
+      </div>
+
+      <h2>Recommended Serverless Stack</h2>
+      <p>A GPU-free AI SaaS stack that works well in practice looks like this:</p>
+      <ul>
+        <li><strong>API layer:</strong> Vercel Edge Functions or Cloudflare Workers — globally distributed, sub-5ms cold starts, handles auth and routing</li>
+        <li><strong>Job queue:</strong> Upstash QStash or AWS SQS — serverless message queues with retry logic built in</li>
+        <li><strong>Workers:</strong> AWS Lambda or Google Cloud Run — spin up on demand per job, scale to zero between batches</li>
+        <li><strong>Cache:</strong> Upstash Redis — serverless Redis for prompt caching, rate limit counters, result storage</li>
+        <li><strong>Database:</strong> PlanetScale or Neon — serverless Postgres for user data, job history, billing</li>
+      </ul>
+
+      <h2>Cold Start Optimization</h2>
+      <p>The main challenge with serverless workers is cold start latency — the time it takes for a new container to boot before it can process a job. For AI workloads, this matters because the actual LLM call latency is already high; you don't want to add 500–2000ms of cold start on top.</p>
+
+      <p>Strategies that work: keep your worker bundle small (avoid heavy dependencies), use provisioned concurrency for your critical paths, and pre-warm workers during your peak hours using a scheduled ping. Most serverless platforms also have a "keep-alive" pattern where you can keep a small number of instances warm at minimal cost.</p>
+
+      <h2>Streaming Responses</h2>
+      <p>For chat-style features, streaming is essential for UX — users expect to see tokens appear in real time rather than waiting for the full response. Both OpenAI and Anthropic APIs support streaming. The challenge in a serverless context is piping that stream back to the user through your infrastructure.</p>
+      <div class="code-block"><span class="comment"># Streaming with Anthropic SDK (Python)</span>
+<span class="keyword">async with</span> anthropic.messages.stream(
+    model=<span class="string">"claude-3-5-sonnet-20241022"</span>,
+    max_tokens=<span class="string">1024</span>,
+    messages=[{<span class="string">"role"</span>: <span class="string">"user"</span>, <span class="string">"content"</span>: prompt}]
+) <span class="keyword">as</span> stream:
+    <span class="keyword">async for</span> text <span class="keyword">in</span> stream.text_stream:
+        <span class="keyword">yield</span> text  <span class="comment"># push to SSE or WebSocket</span></div>
+
+      <p>Use Server-Sent Events (SSE) for the browser-facing stream — it's simpler than WebSockets for unidirectional data and works natively with edge runtimes. Cloudflare Workers and Vercel both support streaming responses via SSE out of the box.</p>
+
+      <h2>Observability Without the Overhead</h2>
+      <p>Serverless AI backends are inherently distributed, which makes debugging hard. From day one, instrument every LLM call with: model used, token counts (input + output), latency, cost estimate, job ID, and user ID. Ship these as structured logs to a cheap log aggregator like Axiom or Logtail. You'll thank yourself when you need to debug a cost spike or a latency regression at 2am.</p>
+
+      <p>Article 04 dives into the cost optimization layer — how to use prompt caching, tiered model selection, and semantic deduplication to cut your API costs by 60–80%.</p>
+
+      <h3>Up Next → Article 04: Cost Engineering</h3>
+    `
+  }
+};
+
+function showArticle(num, el) {
+  document.querySelectorAll('.article-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+
+  const viewer = document.getElementById('viewer');
+  const content = document.getElementById('viewer-content');
+  viewer.classList.remove('visible');
+
+  const a = articles[num];
+  if (!a) {
+    content.innerHTML = `
+      <div class="coming-soon">
+        <div class="cs-icon">🔒</div>
+        <p>This article is coming soon. The series is actively being written.</p>
+      </div>`;
+  } else {
+    content.innerHTML = `
+      <div class="viewer-header">
+        <div class="viewer-num">${a.num}</div>
+        <div class="viewer-title">${a.title}</div>
+        <div class="viewer-meta">${a.meta}</div>
+      </div>
+      <div class="viewer-body">${a.body}</div>`;
+  }
+
+  setTimeout(() => {
+    viewer.classList.add('visible');
+    viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+// Show article 1 on load
+showArticle(1, document.querySelector('.article-card'));
+</script>
+</body>
+</html>
